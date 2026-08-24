@@ -1,118 +1,350 @@
 # CivicFix
+<img width="1899" height="895" alt="{A9EB1A1E-52CD-4414-BFB1-332128F1FBAE}" src="https://github.com/user-attachments/assets/38fd833f-6fdc-44ad-9ac9-703d6d850712" />
 
-CivicFix turns a community issue into a structured, actionable report. Residents submit a
-photo, location, and description of a problem; the platform analyzes the report with AI to
-identify the issue category, estimate severity, and recommend the right city department.
-Duplicate reports are detected automatically, and residents can track progress from
-**Submitted** through **Under Review**, **In Progress**, and **Resolved**.
+> **Turn community problems into actionable reports.**
 
-Administrators get a separate dashboard (not linked from the public site) where they can
-review reports, filter and search issues, assign departments, update statuses, add public
-or internal notes, confirm duplicates, and monitor reporting trends.
+CivicFix is an AI-powered civic reporting platform that helps residents report problems in their communities and helps administrators organize, prioritize, and resolve them.
 
-## Features
+A resident can submit a **photo, location, and description** of an issue such as a pothole, broken streetlight, damaged sidewalk, or overflowing trash. CivicFix analyzes the report, determines the likely issue category and severity, recommends the appropriate city department, detects potential duplicate reports, and provides a tracking code so the resident can follow its progress.
 
-- **Resident portal** — photo upload, address and/or GPS coordinates, description
-- **AI triage** — category, severity score (0–10), department routing, recommended action,
-  and a one-sentence summary for every report
-- **Provider fallback** — Groq → Gemini → OpenRouter → deterministic rule-based heuristics;
-  the app stops at the first provider that answers and remembers the healthy one
-- **Duplicate detection** — text similarity + geo-proximity over recent open reports,
-  auto-flagged above a 72% match for admin confirmation
-- **Tracking codes** — every report gets an ID like `CF-A1B2C3` with a public status timeline
-- **Admin dashboard** — stats (open/critical/resolved/avg resolution time), search,
-  status/category/severity filters, pagination, category breakdown, 14-day activity chart
-- **Honest AI labeling** — results are always labeled with the provider used; heuristic-only
-  results are explicitly marked "Auto-analysis", never as AI-generated
+## Why CivicFix?
 
-## Tech stack
+Traditional civic reporting can be fragmented and difficult to track. A simple report may need to be manually categorized, prioritized, routed to the correct department, and checked against existing reports.
 
-- Python 3.12+ / FastAPI / Jinja2 templates
-- SQLite (no external database needed)
-- Vanilla HTML/CSS/JS frontend (no build step, no CDN dependencies)
+CivicFix brings those steps into one workflow:
 
-## Setup
-
-```bash
-cd civicfix
-python -m venv .venv
-# Windows:
-.venv\Scripts\python -m pip install -r requirements.txt
-# macOS/Linux:
-.venv/bin/python -m pip install -r requirements.txt
+```text
+Resident
+   ↓
+Submit photo + location + description
+   ↓
+AI Analysis
+   ↓
+Category + Severity + Department + Recommended Action
+   ↓
+Duplicate Detection
+   ↓
+Tracking Code
+   ↓
+Administrator Review
+   ↓
+Status Updates
+   ↓
+Resolved
 ```
 
-### Environment variables
+## Key Features
 
-Copy `.env.example` to `.env` and fill in what you have. All keys are optional — without
-any of them CivicFix falls back to built-in rule-based triage.
+### AI-Powered Triage
 
-| Variable | Purpose |
-|---|---|
-| `GROQ_API_KEY` | Groq API key (free tier available) — primary provider |
-| `GROQ_MODEL` | Optional; comma-separated fallback models |
-| `GEMINI_API_KEY` | Google AI Studio key (free tier) — second provider |
-| `GEMINI_MODEL` | Optional; comma-separated fallback models |
-| `OPENROUTER_API_KEY` | OpenRouter key (`:free` models) — third provider |
-| `OPENROUTER_MODEL` | Optional; comma-separated fallback models |
-| `OPENAI_API_KEY` | OpenAI key (paid) — optional extra provider |
-| `ADMIN_PASSWORD` | Admin dashboard password |
+Every report can be analyzed for:
 
-`.env` is gitignored and never leaves the backend: all AI calls are made server-side from
-FastAPI, and no key is ever sent to the browser.
+* Issue category
+* Severity level
+* Severity score from 0–10
+* Recommended city department
+* Recommended action
+* Short report summary
+* Confidence score
 
-## Run
+### Multi-Provider AI Reliability
 
-```bash
-# Windows:
-.venv\Scripts\python -m uvicorn app.main:app --port 8000
-# macOS/Linux:
-.venv/bin/python -m uvicorn app.main:app --port 8000
+CivicFix is designed so a single unavailable AI service does not bring down the application.
+
+```text
+Groq
+  ↓ failure
+Gemini
+  ↓ failure
+OpenRouter
+  ↓ failure
+Rule-Based Heuristics
 ```
 
-- Resident portal: http://127.0.0.1:8000
-- Track a report: http://127.0.0.1:8000/track
-- Admin dashboard: http://127.0.0.1:8000/admin (password from `ADMIN_PASSWORD`)
+The application stops when a provider successfully returns a valid result.
 
-The SQLite database (`civicfix.db`) and uploaded photos (`uploads/`) are created
-automatically on first run. Delete both for a factory reset.
+If every AI provider is unavailable, CivicFix falls back to a deterministic rule-based analysis system.
 
-## Architecture notes
+Heuristic results are explicitly labeled **Auto-analysis** rather than being presented as AI-generated.
 
-- **User/admin separation:** the public UI contains no admin links. All `/admin*` routes are
-  guarded server-side by a session cookie issued only after a password check; unauthenticated
-  requests are redirected to `/admin/login`.
-- **AI fallback chain:** each request tries Groq first, then Gemini, then OpenRouter
-  (OpenAI if configured), stopping at the first success. Timeouts, rate limits, auth errors,
-  network failures, and malformed responses all trigger failover. If everything fails, a
-  deterministic keyword/severity engine produces the same normalized structure.
-- **Normalized analysis result:** every path returns
-  `category`, `severity`, `severity_score`, `department`, `summary`, `recommended_action`,
-  `confidence`, `provider`, `fallback_used`.
+### Duplicate Report Detection
+
+CivicFix compares new reports against recent open reports using:
+
+* Text similarity
+* Geographic proximity
+
+Potential duplicates above the configured similarity threshold are flagged for administrator review instead of being automatically merged.
+
+### Report Tracking
+
+Every submitted report receives a unique tracking code such as:
+
+`CF-A1B2C3`
+
+Residents can use the code to follow a report through:
+
+**Submitted → Under Review → In Progress → Resolved**
+
+### Administrator Dashboard
+
+Administrators have a separate dashboard for managing reports.
+
+Features include:
+
+* Report search
+* Status filters
+* Category filters
+* Severity filters
+* Pagination
+* Department assignment
+* Status updates
+* Public notes
+* Internal notes
+* Duplicate confirmation
+* Open/critical/resolved statistics
+* Average resolution time
+* Category breakdown
+* 14-day reporting activity
+
+The public resident interface does not contain an administrator link.
+<img width="1883" height="1080" alt="{DABD2968-671F-4368-BEA0-1A593955E7D5}" src="https://github.com/user-attachments/assets/fc3695d5-6c1e-49c2-8fd4-8c834800d54c" />
+
+## Security
+
+CivicFix keeps AI credentials on the server.
+
+* API keys are stored in environment variables.
+* `.env` is excluded from Git.
+* API keys are never sent to the browser.
+* AI requests are made server-side through FastAPI.
+* Administrator routes are protected by server-side authentication.
+* Unauthenticated users cannot access administrator functionality simply by navigating to an admin URL.
+* AI provider failures are handled without exposing raw server errors to users.
+
+**Never commit your `.env` file or API keys to GitHub.**
 
 ## Demo
 
-1. Submit a report at `/` (e.g., "Deep dangerous pothole near the school") — watch the
-   loading state, then the AI triage card with category/severity/department.
-2. Copy the tracking code, open `/track?code=...`, see the timeline.
-3. Sign in at `/admin`, review the report, change its status, add a note — refresh the
-   tracking page to see updates appear publicly.
+### 1. Submit a Report
 
-<img width="1913" height="889" alt="{7FC05112-7564-4BFA-9FA3-28F0F6962DA3}" src="https://github.com/user-attachments/assets/2f4c3d62-800b-403f-b4d3-bfb57a2627a2" />
+Enter a description and optionally provide a photo and location.
 
+Example:
 
-## Project structure
+> Deep dangerous pothole near the school entrance.
 
+CivicFix analyzes the report and produces a structured result.
+
+### 2. Review the AI Analysis
+
+The system identifies information such as:
+
+* **Category:** Pothole
+* **Severity:** High
+* **Department:** Public Works
+* **Recommended action:** Inspect and repair the road hazard
+
+The interface also identifies which analysis provider produced the result.
+
+### 3. Track the Report
+
+Use the generated tracking code to view the report's status timeline.
+
+### 4. Manage the Report
+
+Administrators can review the report, update its status, assign a department, add notes, and confirm potential duplicates.
+
+## Technology
+
+| Layer          | Technology                        |
+| -------------- | --------------------------------- |
+| Backend        | Python 3.12+, FastAPI             |
+| Templates      | Jinja2                            |
+| Database       | SQLite                            |
+| Frontend       | HTML, CSS, JavaScript             |
+| AI Providers   | Groq, Gemini, OpenRouter          |
+| Fallback       | Deterministic rule-based analysis |
+| Authentication | Server-side admin sessions        |
+
+No external database or frontend build system is required.
+
+## Architecture
+
+```text
+                         CivicFix
+                            │
+                    ┌───────┴───────┐
+                    │               │
+                Resident         Admin
+                  Portal        Dashboard
+                    │               │
+                    └───────┬───────┘
+                            │
+                         FastAPI
+                            │
+              ┌─────────────┼─────────────┐
+              │             │             │
+          AI Analysis   Duplicate       SQLite
+              │         Detection       Database
+              │
+       ┌──────┼──────┐
+       ↓      ↓      ↓
+     Groq   Gemini OpenRouter
+       │      │      │
+       └──────┼──────┘
+              ↓
+       Rule-Based Fallback
 ```
+
+All AI providers return a normalized analysis structure:
+
+```text
+category
+severity
+severity_score
+department
+summary
+recommended_action
+confidence
+provider
+fallback_used
+```
+
+This keeps the frontend independent of the specific AI provider being used.
+
+## Project Structure
+
+```text
 civicfix/
 ├── app/
-│   ├── main.py        # FastAPI routes (public API + admin pages)
-│   ├── analyzer.py    # heuristic engine + LLM provider chain
-│   ├── duplicates.py  # similar-report detection
-│   ├── auth.py        # admin sessions
-│   └── db.py          # SQLite schema + helpers
-├── templates/         # Jinja2 pages (public + admin/)
-├── static/            # CSS + JS
+│   ├── main.py          # FastAPI routes and application
+│   ├── analyzer.py      # AI providers and heuristic fallback
+│   ├── duplicates.py    # Duplicate report detection
+│   ├── auth.py          # Administrator authentication
+│   └── db.py            # SQLite database operations
+│
+├── templates/
+│   └── admin/           # Administrator dashboard templates
+│
+├── static/              # CSS and JavaScript
 ├── requirements.txt
-└── .env.example
+├── .env.example
+├── .gitignore
+└── LICENSE
 ```
+
+## Local Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/samarth426/civicfix.git
+cd civicfix
+```
+
+### 2. Create a virtual environment
+
+Windows:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+macOS/Linux:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+
+Copy:
+
+```text
+.env.example
+```
+
+to:
+
+```text
+.env
+```
+
+Then add the API credentials you want to use.
+
+All AI keys are optional. If no provider is configured, CivicFix uses its built-in rule-based analysis.
+
+### 5. Start CivicFix
+
+```bash
+python -m uvicorn app.main:app --port 8000
+```
+
+Open:
+
+```text
+http://127.0.0.1:8000
+```
+
+## Environment Variables
+
+| Variable             | Purpose                                 |
+| -------------------- | --------------------------------------- |
+| `GROQ_API_KEY`       | Groq API key                            |
+| `GROQ_MODEL`         | Optional Groq model configuration       |
+| `GEMINI_API_KEY`     | Google AI Studio API key                |
+| `GEMINI_MODEL`       | Optional Gemini model configuration     |
+| `OPENROUTER_API_KEY` | OpenRouter API key                      |
+| `OPENROUTER_MODEL`   | Optional OpenRouter model configuration |
+| `ADMIN_PASSWORD`     | Administrator authentication password   |
+
+Never commit actual secret values.
+
+## Hackathon Demo
+
+A recommended demonstration flow:
+
+1. Open the CivicFix resident portal.
+2. Submit a realistic community issue.
+3. Show the AI analysis.
+4. Point out the category, severity, department, and recommended action.
+5. Show the generated tracking code.
+6. Open the tracking page.
+7. Open the administrator dashboard separately.
+8. Update the report status.
+9. Return to the tracking page and show the updated status.
+10. Demonstrate the AI fallback if appropriate.
+
+## Future Improvements
+
+Potential future development includes:
+
+* Integration with real municipal service systems
+* Push/email notifications for residents
+* More advanced computer-vision analysis
+* Interactive geographic issue maps
+* Department-specific workflows
+* Public community issue heatmaps
+* More sophisticated duplicate clustering
+* Analytics for identifying recurring infrastructure problems
+
+## License
+
+CivicFix is released under the **MIT License**.
+
+See [`LICENSE`](LICENSE) for the full license text.
+
+## Author
+
+Built as a civic-tech hackathon project.
+
+**CivicFix — Report it. Route it. Resolve it.**
