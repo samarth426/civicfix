@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}CivicFix — Report a Community Issue{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-badge">AI-powered civic issue reporting</div>
+  <h1>Spot a problem?<br><span class="hero-accent">Get it fixed.</span></h1>
+  <p class="hero-sub">
+    CivicFix turns your photo, location, and description into a structured report.
+    AI triage identifies the issue, rates its severity, and routes it to the right
+    city department — then you follow it from <strong>Submitted</strong> to <strong>Resolved</strong>.
+  </p>
+  <div class="hero-cta">
+    <a href="#report-card" class="btn btn-primary btn-lg">Report an issue</a>
+    <a href="/track" class="btn btn-secondary btn-lg">Track a report</a>
+  </div>
+  {% if stats.total %}
+  <div class="hero-stats" aria-label="Community statistics">
+    <div><strong>{{ stats.total }}</strong> reports filed</div>
+    <div><strong>{{ stats.open }}</strong> in progress</div>
+    <div><strong>{{ stats.resolved }}</strong> resolved</div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="steps" aria-label="How CivicFix works">
+  <div class="step-card">
+    <div class="step-num">1</div>
+    <h3>Describe the problem</h3>
+    <p>Add a photo, location, and short description. Takes under a minute.</p>
+  </div>
+  <div class="step-arrow" aria-hidden="true">&rarr;</div>
+  <div class="step-card">
+    <div class="step-num">2</div>
+    <h3>AI triages it</h3>
+    <p>CivicFix detects the category, estimates severity, and picks the right department — flagging duplicates automatically.</p>
+  </div>
+  <div class="step-arrow" aria-hidden="true">&rarr;</div>
+  <div class="step-card">
+    <div class="step-num">3</div>
+    <h3>Track to resolution</h3>
+    <p>Use your report ID to follow progress: Submitted &rarr; Under Review &rarr; In Progress &rarr; Resolved.</p>
+  </div>
+</section>
+
+<div class="grid two-col">
+  <section class="card" id="report-card" aria-labelledby="report-heading">
+    <h2 id="report-heading">Submit a new report</h2>
+    <form id="report-form" novalidate>
+      <label for="description">What's the problem? <span class="req">*</span></label>
+      <textarea id="description" name="description" rows="4" required minlength="10"
+        placeholder="e.g. Deep pothole near the bus stop on Main St; cars are swerving into the bike lane to avoid it."></textarea>
+      <div class="hint" id="desc-count" aria-live="polite"></div>
+
+      <fieldset class="loc-fieldset">
+        <legend>Location</legend>
+        <label for="address">Street / landmark description</label>
+        <input type="text" id="address" name="address" placeholder="e.g. Main St &amp; 3rd Ave, near bus stop">
+        <div class="coord-row">
+          <div>
+            <label for="latitude">Latitude</label>
+            <input type="text" id="latitude" name="latitude" inputmode="decimal">
+          </div>
+          <div>
+            <label for="longitude">Longitude</label>
+            <input type="text" id="longitude" name="longitude" inputmode="decimal">
+          </div>
+          <button type="button" id="geo-btn" class="btn btn-secondary btn-small">Use my location</button>
+        </div>
+        <div class="hint" id="geo-status" aria-live="polite"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contact (optional — only used for follow-up)</legend>
+        <input type="text" id="contact_name" name="contact_name" placeholder="Your name" autocomplete="name">
+        <input type="email" id="contact_email" name="contact_email" placeholder="Email" autocomplete="email">
+        <input type="tel" id="contact_phone" name="contact_phone" placeholder="Phone" autocomplete="tel">
+      </fieldset>
+
+      <label for="photo">Photo (optional)</label>
+      <input type="file" id="photo" name="photo" accept="image/*">
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit-btn">
+        Submit report
+      </button>
+      <div id="loading-state" class="loading-state hidden" aria-live="polite">
+        <div class="spinner" role="status" aria-label="Analyzing report"></div>
+        <div class="loading-text">Analyzing your report<span class="dots"></span></div>
+      </div>
+      <div id="form-error" class="alert alert-error hidden" role="alert"></div>
+    </form>
+  </section>
+
+  <div class="col-stack">
+    <section class="card hidden" id="result-card" aria-live="polite"></section>
+
+    <section class="card muted-card why-card">
+      <h2>Why AI triage?</h2>
+      <p class="why-text">Every report used to wait in a queue for someone to read and sort it.
+      CivicFix classifies and prioritizes it the moment it arrives, so critical issues like
+      sewage leaks jump ahead of low-priority ones and nothing gets routed to the wrong office.</p>
+      <ul class="check-list">
+        <li>Instant category &amp; severity estimate</li>
+        <li>Automatic department routing</li>
+        <li>Duplicate detection keeps the queue clean</li>
+      </ul>
+    </section>
+
+    <section class="card muted-card">
+      <h2>How it works</h2>
+      <ol class="how-list">
+        <li>You submit a photo, location, and description.</li>
+        <li>CivicFix identifies the issue category, estimates severity, and recommends a department.</li>
+        <li>Possible duplicates of existing reports are detected automatically.</li>
+        <li>You get a tracking code and watch it move through review to resolution.</li>
+      </ol>
+      <div class="status-legend">
+        <span class="badge status-submitted">Submitted</span>
+        <span class="badge status-under-review">Under Review</span>
+        <span class="badge status-assigned">Assigned</span>
+        <span class="badge status-in-progress">In Progress</span>
+        <span class="badge status-resolved">Resolved</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Track an existing report</h2>
+      <form action="/track" method="get" class="track-form">
+        <input type="text" name="code" placeholder="Tracking code, e.g. CF-A1B2C3" required aria-label="Tracking code">
+        <button type="submit" class="btn btn-primary">Track</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/app.js"></script>{% endblock %}

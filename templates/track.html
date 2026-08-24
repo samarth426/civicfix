@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}CivicFix — Track Report{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Track your report</h1>
+  <form action="/track" method="get" class="track-form">
+    <input type="text" name="code" value="{{ code }}" placeholder="Tracking code, e.g. CF-A1B2C3" required>
+    <button type="submit" class="btn btn-primary">Track</button>
+  </form>
+
+  {% if searched and not report %}
+    <div class="alert alert-error">No report found with code <strong>{{ code }}</strong>. Double-check the code and try again.</div>
+  {% endif %}
+
+  {% if report %}
+    <div class="track-header">
+      <div>
+        <div class="code-label">Report {{ report.code }}</div>
+        <h2>{{ report.category }}</h2>
+        {% if report.address %}<p class="muted">{{ report.address }}</p>{% endif %}
+      </div>
+      <span class="badge status-{{ report.status|lower|replace(' ', '-') }}">{{ report.status }}</span>
+    </div>
+
+    <div class="meta-grid">
+      <div><span class="meta-label">Severity</span> <span class="badge severity-{{ report.severity|lower }}">{{ report.severity }}</span></div>
+      <div><span class="meta-label">Department</span> {{ report.department or "—" }}</div>
+      <div><span class="meta-label">Submitted</span> {{ report.created_at|dt }}</div>
+      <div><span class="meta-label">Last update</span> {{ report.updated_at|dt }}</div>
+    </div>
+
+    <h3>Description</h3>
+    <p class="prewrap">{{ report.description }}</p>
+
+    {% if report.photo_path %}
+      <h3>Photo</h3>
+      <img src="/uploads/{{ report.photo_path }}" alt="Report photo" class="report-photo">
+    {% endif %}
+
+    <h3>Progress timeline</h3>
+    <ul class="timeline">
+      {% for e in events %}
+      <li class="timeline-item kind-{{ e.kind }}">
+        <div class="timeline-dot"></div>
+        <div>
+          <div class="timeline-title">{{ e.detail }}</div>
+          <div class="timeline-date">{{ e.created_at|dt }}</div>
+        </div>
+      </li>
+      {% endfor %}
+      {% if not events %}
+        <li class="muted">No public updates yet.</li>
+      {% endif %}
+    </ul>
+  {% endif %}
+</section>
+{% endblock %}

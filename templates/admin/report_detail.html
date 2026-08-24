@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}CivicFix — {{ r.code }}{% endblock %}
+{% block content %}
+<div class="admin-header">
+  <div>
+    <a href="/admin" class="back-link">&larr; Back to dashboard</a>
+    <h1 class="code-title">{{ r.code }}</h1>
+  </div>
+  <form method="post" action="/admin/logout"><button class="btn btn-secondary btn-small">Sign out</button></form>
+</div>
+
+{% if original %}
+<section class="card dup-banner">
+  This report was confirmed as a duplicate of
+  <a href="/admin/reports/{{ original.id }}">{{ original.code }}</a> ({{ original.status }}).
+</section>
+{% endif %}
+
+<div class="grid two-col admin-grid">
+  <div class="col-stack">
+    <section class="card">
+      <h2>Report details</h2>
+      <div class="meta-grid">
+        <div><span class="meta-label">Status</span> <span class="badge status-{{ r.status|lower|replace(' ', '-') }}">{{ r.status }}</span></div>
+        <div><span class="meta-label">Severity</span> <span class="badge severity-{{ r.severity|lower }}">{{ r.severity }}</span> ({{ r.severity_score }}/10)</div>
+        <div><span class="meta-label">Filed</span> {{ r.created_at|dt }}</div>
+        <div><span class="meta-label">Last update</span> {{ r.updated_at|dt }}</div>
+      </div>
+      <p><span class="meta-label">Category:</span> {{ r.category }}</p>
+      {% if r.address %}<p><span class="meta-label">Address:</span> {{ r.address }}</p>{% endif %}
+      {% if r.latitude is not none %}<p><span class="meta-label">Coordinates:</span> {{ '%.5f'|format(r.latitude) }}, {{ '%.5f'|format(r.longitude) }}
+        <a href="https://www.openstreetmap.org/?mlat={{ r.latitude }}&amp;mlon={{ r.longitude }}#map=17/{{ r.latitude }}/{{ r.longitude }}" target="_blank" rel="noopener" class="ext-link">View map &nearr;</a></p>{% endif %}
+      <p class="prewrap"><span class="meta-label">Description:</span><br>{{ r.description }}</p>
+      {% if r.contact_name or r.contact_email or r.contact_phone %}
+      <details class="contact-details">
+        <summary>Contact info</summary>
+        <p>{{ r.contact_name }}<br>{{ r.contact_email }}<br>{{ r.contact_phone }}</p>
+      </details>
+      {% endif %}
+      {% if r.photo_path %}
+        <img src="/uploads/{{ r.photo_path }}" alt="Report photo" class="report-photo">
+      {% endif %}
+    </section>
+
+    {% if suggestions and not original %}
+    <section class="card dup-card">
+      <h2>Possible duplicates</h2>
+      <p class="hint">Similar open reports near this location. Confirm to merge and close this report.</p>
+      {% for s in suggestions %}
+      <div class="dup-item">
+        <div>
+          <a href="/admin/reports/{{ s.id }}">{{ s.code }}</a> — {{ s.category }}
+          <span class="badge badge-soft">{{ (s.score * 100)|round(0)|int }}% match</span>
+          <div class="muted small">{{ s.snippet }}</div>
+        </div>
+        <form method="post" action="/admin/reports/{{ r.id }}/set-duplicate">
+          <input type="hidden" name="duplicate_of" value="{{ s.id }}">
+          <button type="submit" class="btn btn-small btn-secondary">Mark as duplicate of {{ s.code }}</button>
+        </form>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if duplicates_of_this %}
+    <section class="card">
+      <h2>Duplicates pointing here</h2>
+      <ul>
+        {% for d in duplicates_of_this %}
+        <li><a href="/admin/reports/{{ d.id }}">{{ d.code }}</a> — {{ d.status }}</li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="/admin/reports/{{ r.id }}/set-duplicate">
+        <input type="hidden" name="duplicate_of" value="">
+        <button type="submit" class="btn btn-small btn-secondary">Unlink all duplicates</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="col-stack">
+    <section class="card">
+      <h2>Triage &amp; assignment</h2>
+      <div class="ai-summary">
+        <div class="ai-badge">{% if r.ai_source and r.ai_source != 'heuristic' %}{% if r.ai_source == 'llm' %}AI analysis{% else %}AI triage &middot; {{ r.ai_source }}{% endif %}{% else %}Auto-analysis (rule-based){% endif %}</div>
+        <p class="prewrap">{{ r.ai_summary }}</p>
+      </div>
+      <form method="post" action="/admin/reports/{{ r.id }}/update" class="update-form">
+        <label for="status">Status</label>
+        <select name="status" id="status">
+          {% for s in statuses %}<option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select>
+        <label for="department">Department</label>
+        <select name="department" id="department">
+          {% for d in departments %}<option value="{{ d }}" {% if r.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+          {% if r.department and r.department not in departments %}<option value="{{ r.department }}" selected>{{ r.department }}</option>{% endif %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-block">Save changes</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Add a note</h2>
+      <form method="post" action="/admin/reports/{{ r.id }}/notes" class="note-form">
+        <textarea name="note" rows="3" required placeholder="Internal note or public update..."></textarea>
+        <label class="check-label"><input type="checkbox" name="is_public" value="1" checked> Visible to the resident</label>
+        <button type="submit" class="btn btn-primary btn-block">Add note</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Activity log</h2>
+      <ul class="timeline">
+        {% for e in events %}
+        <li class="timeline-item kind-{{ e.kind }}">
+          <div class="timeline-dot"></div>
+          <div>
+            <div class="timeline-title">
+              {{ e.detail }}
+              {% if not e.is_public %}<span class="badge badge-internal">internal</span>{% endif %}
+            </div>
+            <div class="timeline-date">{{ e.actor }} · {{ e.created_at|dt }} · {{ e.kind }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

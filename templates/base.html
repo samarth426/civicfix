@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CivicFix — report community issues. AI triage routes your report to the right department, and you track it until it's resolved.">
+  <title>{% block title %}CivicFix — Community Issue Reporting{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to content</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="CivicFix home">Civic<span>Fix</span></a>
+      <nav aria-label="Main navigation">
+        <a href="/">Report an Issue</a>
+        <a href="/track">Track Report</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="container page-enter">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    <div class="container">CivicFix &mdash; community issue reporting. Every report helps improve the neighborhood.</div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
