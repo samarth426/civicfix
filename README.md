@@ -56,7 +56,7 @@ any of them CivicFix falls back to built-in rule-based triage.
 | `OPENROUTER_API_KEY` | OpenRouter key (`:free` models) — third provider |
 | `OPENROUTER_MODEL` | Optional; comma-separated fallback models |
 | `OPENAI_API_KEY` | OpenAI key (paid) — optional extra provider |
-| `ADMIN_PASSWORD` | Admin dashboard password (default: `civic-admin`) |
+| `ADMIN_PASSWORD` | Admin dashboard password |
 
 `.env` is gitignored and never leaves the backend: all AI calls are made server-side from
 FastAPI, and no key is ever sent to the browser.
@@ -98,7 +98,8 @@ automatically on first run. Delete both for a factory reset.
 3. Sign in at `/admin`, review the report, change its status, add a note — refresh the
    tracking page to see updates appear publicly.
 
-*(Add screenshots/GIFs here before final submission.)*
+<img width="1913" height="889" alt="{7FC05112-7564-4BFA-9FA3-28F0F6962DA3}" src="https://github.com/user-attachments/assets/2f4c3d62-800b-403f-b4d3-bfb57a2627a2" />
+
 
 ## Project structure
 
